@@ -1,8 +1,10 @@
 <nav-toolbar></nav-toolbar>
+<!-- Outer background div — was missing its closing tag; added below -->
 <div class="min-h-screen bg-cover bg-center flex items-center justify-center" style="background-image: url('https://images.unsplash.com/photo-1529429611270-8150f418b07b?auto=format&fit=crop&w=1470&q=80');"
 >
 
-<div class="min-h-screen  flex flex-col justify-center items-center">
+<!-- Main content landmark — identifies the primary page content for screen readers -->
+<main class="min-h-screen  flex flex-col justify-center items-center">
   <mat-card class="w-full max-w-md p-6">
     <mat-card-header>
       <mat-card-title>
@@ -17,4 +19,5 @@
       </div>
     </mat-card-content>
   </mat-card>
+</main>
 </div>

@@ -17,14 +17,10 @@ export class NavToolbarComponent {
   isMenuOpen = false;
 
   constructor(
-    private authService: AuthService,
+    /* Injected as protected so template can read authService.isAuthenticated() signal */
+    protected authService: AuthService,
     private router: Router,
   ) {}
-
-  /* Expose auth state to the template for conditional link display */
-  get isAuthenticated(): boolean {
-    return this.authService.isAuthenticated();
-  }
 
   toggleMenu(): void {
     this.isMenuOpen = !this.isMenuOpen;

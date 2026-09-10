@@ -1,5 +1,5 @@
 import {
-  AfterViewInit, ChangeDetectorRef, Directive, inject, OnInit, ViewChild,
+  AfterViewInit, ChangeDetectorRef, Directive, inject, OnInit, signal, ViewChild,
 } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { MatTableDataSource } from '@angular/material/table';
@@ -23,7 +23,8 @@ import {
 export abstract class BaseCrudComponent<T> implements OnInit, AfterViewInit {
   /* Shared table state — identical across all 9 manage-* components */
   dataSource = new MatTableDataSource<T>();
-  isLoading = true;
+  /* Reactive signal — triggers template updates without cdr.markForCheck() */
+  isLoading = signal(true);
   editingIndex: number | null = null;
   originalItem: T | null = null;
   isCreating = false;
@@ -74,19 +75,17 @@ export abstract class BaseCrudComponent<T> implements OnInit, AfterViewInit {
 
   /* Fetch all entities from the backend */
   loadData(): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
     this.service.getAll()
       .pipe(catchError((error) => {
         console.error(`Error loading ${this.entityName}s:`, error);
-        this.isLoading = false;
-        /* Notify OnPush — isLoading changed in error path */
-        this.cdr.markForCheck();
+        this.isLoading.set(false);
         return of([]);
       }))
       .subscribe((data) => {
         this.dataSource.data = data;
-        this.isLoading = false;
-        /* Notify OnPush — data and isLoading changed asynchronously */
+        this.isLoading.set(false);
+        /* Still needed for non-signal state (dataSource, editingIndex etc.) in OnPush components */
         this.cdr.markForCheck();
       });
   }

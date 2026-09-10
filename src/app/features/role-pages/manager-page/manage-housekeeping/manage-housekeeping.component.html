@@ -3,13 +3,13 @@
     <mat-icon class="mr-2 text-blue-600">cleaning_services</mat-icon>
     Housekeeping Management
     <!-- Add New task button — inserts a blank editable row at the top -->
-    <button mat-fab color="accent" (click)="addItem()" matTooltip="Add New Task" class="ml-4" [disabled]="isCreating">
+    <button mat-fab color="accent" (click)="addItem()" matTooltip="Add New Task" aria-label="Add new housekeeping task" class="ml-4" [disabled]="isCreating">
       <mat-icon>add</mat-icon>
     </button>
   </h1>
 
   <!-- Data table for housekeeping tasks -->
-  <mat-card class="shadow-lg overflow-hidden" [hidden]="isLoading">
+  <mat-card class="shadow-lg overflow-hidden" [hidden]="isLoading()">
     <div class="overflow-x-auto">
       <table mat-table [dataSource]="dataSource" matSort class="w-full">
 
@@ -62,19 +62,19 @@
           <td mat-cell *matCellDef="let item; let i = index">
             <div class="flex space-x-2 justify-center">
               @if (editingIndex !== i) {
-                <button mat-icon-button color="primary" (click)="editItem(i)" matTooltip="Edit" class="action-button">
+                <button mat-icon-button color="primary" (click)="editItem(i)" matTooltip="Edit" aria-label="Edit housekeeping task" class="action-button">
                   <mat-icon>edit</mat-icon>
                 </button>
               }
               @if (editingIndex === i) {
-                <button mat-icon-button color="primary" (click)="saveItem(i)" matTooltip="Save" class="action-button">
+                <button mat-icon-button color="primary" (click)="saveItem(i)" matTooltip="Save" aria-label="Save housekeeping task" class="action-button">
                   <mat-icon>save</mat-icon>
                 </button>
-                <button mat-icon-button (click)="cancelEdit()" matTooltip="Cancel" class="action-button text-gray-600 hover:text-red-600">
+                <button mat-icon-button (click)="cancelEdit()" matTooltip="Cancel" aria-label="Cancel editing" class="action-button text-gray-600 hover:text-red-600">
                   <mat-icon>cancel</mat-icon>
                 </button>
               }
-              <button mat-icon-button color="warn" (click)="deleteItem(i)" matTooltip="Delete" class="action-button">
+              <button mat-icon-button color="warn" (click)="deleteItem(i)" matTooltip="Delete" aria-label="Delete housekeeping task" class="action-button">
                 <mat-icon>delete</mat-icon>
               </button>
             </div>
@@ -88,10 +88,10 @@
       </table>
     </div>
 
-    <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons class="border-t" aria-label="Select page"></mat-paginator>
+    <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons class="border-t" aria-label="Select page of housekeeping tasks"></mat-paginator>
   </mat-card>
 
-  @if (isLoading) {
+  @if (isLoading()) {
   <div class="flex flex-col items-center justify-center mt-16">
     <mat-spinner diameter="64" class="mb-4"></mat-spinner>
     <p class="text-lg text-gray-600">Loading housekeeping data...</p>
@@ -99,7 +99,8 @@
   }
 
   <div class="fixed bottom-4 right-4">
-    <button mat-fab color="primary" (click)="loadData()" matTooltip="Refresh data">
+    <!-- Refresh button — reloads housekeeping tasks from the API -->
+    <button mat-fab color="primary" (click)="loadData()" matTooltip="Refresh data" aria-label="Refresh housekeeping tasks">
       <mat-icon>refresh</mat-icon>
     </button>
   </div>

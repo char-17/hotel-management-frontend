@@ -1,28 +1,36 @@
 <div>
-  <!-- Sticky header navbar -->
-  <div class="sticky top-0 bg-red-900 text-white flex items-center justify-between p-4 z-50 shadow-md">
-    <div class="text-lg font-semibold">
-      <a routerLink="dashboard/admin">Hotel Management</a>
+  <!-- Landmark nav wraps sticky header + mobile menu for screen reader navigation -->
+  <nav aria-label="Admin navigation">
+    <!-- Sticky header navbar -->
+    <div class="sticky top-0 bg-red-900 text-white flex items-center justify-between p-4 z-50 shadow-md">
+      <div class="text-lg font-semibold">
+        <a routerLink="dashboard/admin">Hotel Management</a>
+      </div>
+      <div class="hidden md:flex space-x-4">
+        <!-- Bookings link removed — reservations are the single source of truth -->
+        <a routerLink="/dashboard/admin/manage-users" class="hover:underline hover:text-orange-500 transition duration-300">Manage Users</a>
+        <a routerLink="/dashboard/admin/manage-rooms" class="hover:underline hover:text-orange-500 transition duration-300">Manage Rooms</a>
+        <a routerLink="/dashboard/manager" class="hover:underline hover:text-orange-500 transition duration-300">Manager View</a>
+      </div>
+      <!-- Hamburger button — aria-expanded reflects the reactive menu signal state -->
+      <button class="md:hidden" (click)="menuService.toggleMenu()"
+              aria-label="Toggle navigation menu"
+              [attr.aria-expanded]="menuService.isMenuOpen()">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+      </button>
     </div>
-    <div class="hidden md:flex space-x-4">
-      <!-- Bookings link removed — reservations are the single source of truth -->
-      <a routerLink="/dashboard/admin/manage-users" class="hover:underline hover:text-orange-500 transition duration-300">Manage Users</a>
-      <a routerLink="/dashboard/admin/manage-rooms" class="hover:underline hover:text-orange-500 transition duration-300">Manage Rooms</a>
-      <a routerLink="/dashboard/manager" class="hover:underline hover:text-orange-500 transition duration-300">Manager View</a>
+    <!-- Mobile menu — reads isMenuOpen signal for reactive toggle -->
+    <div [ngClass]="{ 'block': menuService.isMenuOpen(), 'hidden': !menuService.isMenuOpen() }" class="md:hidden bg-orange-900 text-white p-4 space-y-2">
+      <a routerLink="/dashboard/admin/manage-users" class="block hover:underline hover:text-orange-500 transition duration-300">Manage Users</a>
+      <a routerLink="/dashboard/admin/manage-rooms" class="block hover:underline hover:text-orange-500 transition duration-300">Manage Rooms</a>
+      <a routerLink="/dashboard/manager" class="block hover:underline hover:text-orange-500 transition duration-300">Manager View</a>
     </div>
-    <button class="md:hidden" (click)="menuService.toggleMenu()">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-      </svg>
-    </button>
-  </div>
-  <!-- Mobile menu -->
-  <div [ngClass]="{ 'block': menuService.isMenuOpen, 'hidden': !menuService.isMenuOpen }" class="md:hidden bg-orange-900 text-white p-4 space-y-2">
-    <a routerLink="/dashboard/admin/manage-users" class="block hover:underline hover:text-orange-500 transition duration-300">Manage Users</a>
-    <a routerLink="/dashboard/admin/manage-rooms" class="block hover:underline hover:text-orange-500 transition duration-300">Manage Rooms</a>
-    <a routerLink="/dashboard/manager" class="block hover:underline hover:text-orange-500 transition duration-300">Manager View</a>
-  </div>
+  </nav>
 
+  <!-- Main content landmark — wraps all dashboard page content below the nav -->
+  <main>
   <!-- Dashboard stats section -->
   <div class="px-4 py-6">
     <h2 class="text-2xl font-bold text-gray-800 mb-4">Dashboard</h2>
@@ -120,5 +128,6 @@
       </a>
     </div>
   </div>
+  </main>
 </div>
 <router-outlet></router-outlet>

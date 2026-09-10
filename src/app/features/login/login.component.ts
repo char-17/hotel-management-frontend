@@ -61,13 +61,13 @@ export class LoginComponent {
     this.loginService.login(request).subscribe({
       next: (response: LoginResponse) => {
         if (response.loginStatus) {
-          /* Store JWT token and role so the interceptor and guard can use them */
-          localStorage.setItem('authToken', response.token);
-          this.authService.setUserRole = response.role || 'client';
+          /* setAuth derives role from JWT payload — no separate role parameter needed */
+          this.authService.setAuth(response.token);
           /* Show success feedback via Material snackbar instead of native alert */
           this.showSuccess('Login successful');
-          /* Navigate to the dashboard that matches the user's role */
-          const dashboard = ROLE_DASHBOARD[response.role] || '/dashboard';
+          /* Navigate to the dashboard that matches the user's decoded role */
+          const role = this.authService.userRole();
+          const dashboard = ROLE_DASHBOARD[role] || '/dashboard';
           this.router.navigate([dashboard]);
         } else {
           /* Show error feedback via Material snackbar instead of native alert */

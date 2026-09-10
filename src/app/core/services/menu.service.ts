@@ -1,13 +1,14 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
-/* Centralized menu state service — controls sidebar toggle across role pages */
+/* Centralized menu state service — controls sidebar toggle across role pages via signal */
 @Injectable({
   providedIn: 'root',
 })
 export class MenuService {
-  isMenuOpen = false;
+  /* Reactive signal replaces plain boolean for automatic change detection */
+  readonly isMenuOpen = signal(false);
 
-  toggleMenu() {
-    this.isMenuOpen = !this.isMenuOpen;
+  toggleMenu(): void {
+    this.isMenuOpen.update(open => !open);
   }
 }

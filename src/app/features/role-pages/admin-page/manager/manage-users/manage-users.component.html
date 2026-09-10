@@ -4,12 +4,12 @@
   <h1 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
     <mat-icon class="mr-2 text-blue-600">people</mat-icon>
     User Management
-    <button mat-fab color="primary" (click)="addItem()" matTooltip="Add New User" class="ml-4">
+    <button mat-fab color="primary" (click)="addItem()" matTooltip="Add New User" aria-label="Add new user" class="ml-4">
       <mat-icon>add</mat-icon>
     </button>
   </h1>
 
-  <mat-card class="shadow-lg overflow-hidden" [hidden]="isLoading">
+  <mat-card class="shadow-lg overflow-hidden" [hidden]="isLoading()">
     <div class="overflow-x-auto">
       <table mat-table [dataSource]="dataSource" matSort class="w-full justify-center">
         <ng-container matColumnDef="id">
@@ -112,6 +112,7 @@
                         color="primary"
                         (click)="editItem(i)"
                         matTooltip="Edit"
+                        aria-label="Edit user"
                         class="action-button">
                   <mat-icon>edit</mat-icon>
                 </button>
@@ -121,12 +122,14 @@
                         color="primary"
                         (click)="saveItem(i)"
                         matTooltip="Save"
+                        aria-label="Save user"
                         class="action-button">
                   <mat-icon>save</mat-icon>
                 </button>
                 <button mat-icon-button
                         (click)="cancelEdit()"
                         matTooltip="Cancel"
+                        aria-label="Cancel editing"
                         class="action-button text-gray-600 hover:text-red-600">
                   <mat-icon>cancel</mat-icon>
                 </button>
@@ -135,6 +138,7 @@
                       color="warn"
                       (click)="deleteItem(i)"
                       matTooltip="Delete"
+                      aria-label="Delete user"
                       class="action-button">
                 <mat-icon>delete</mat-icon>
               </button>
@@ -156,7 +160,7 @@
     </mat-paginator>
   </mat-card>
 
-  @if (isLoading) {
+  @if (isLoading()) {
   <div class="flex flex-col items-center justify-center mt-16">
     <mat-spinner diameter="64" class="mb-4"></mat-spinner>
     <p class="text-lg text-gray-600">Loading users data...</p>
@@ -165,7 +169,8 @@
 </div>
 
 <div class="fixed bottom-4 right-4">
-  <button mat-fab color="primary" (click)="loadData()" matTooltip="Refresh data">
+  <!-- Refresh button — reloads users from the API -->
+  <button mat-fab color="primary" (click)="loadData()" matTooltip="Refresh data" aria-label="Refresh users">
     <mat-icon>refresh</mat-icon>
   </button>
 </div>

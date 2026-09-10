@@ -19,12 +19,14 @@ export class DashboardComponent implements OnInit {
 
   /* Redirect to the correct role-based dashboard on load */
   ngOnInit(): void {
+    /* Read isAuthenticated signal instead of direct localStorage check */
     if (!this.authService.isAuthenticated()) {
       this.router.navigate(['/login']);
       return;
     }
 
-    const role = this.authService.getUserRole;
+    /* Read userRole signal instead of getter */
+    const role = this.authService.userRole();
     const dashboard = ROLE_DASHBOARD[role];
 
     if (dashboard) {

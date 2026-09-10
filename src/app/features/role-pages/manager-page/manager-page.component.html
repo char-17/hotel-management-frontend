@@ -1,39 +1,46 @@
 <div>
-  <!-- Navigation Bar — matches admin page pattern with manager-specific links -->
-  <div class="sticky top-0 bg-red-400 text-white flex items-center justify-between p-4 z-50 shadow-md">
-    <div class="text-lg font-semibold">
-      <a routerLink="/dashboard/manager">Hotel Management</a>
+  <!-- Landmark nav wraps sticky header + mobile menu for screen reader navigation -->
+  <nav aria-label="Manager navigation">
+    <!-- Navigation Bar — matches admin page pattern with manager-specific links -->
+    <div class="sticky top-0 bg-red-400 text-white flex items-center justify-between p-4 z-50 shadow-md">
+      <div class="text-lg font-semibold">
+        <a routerLink="/dashboard/manager">Hotel Management</a>
+      </div>
+      <!-- Desktop Menu -->
+      <div class="hidden md:flex space-x-4">
+        <a routerLink="/dashboard/manager/manage-reservations" class="hover:underline hover:text-orange-500 transition duration-300">Reservations</a>
+        <a routerLink="/dashboard/manager/manage-guests" class="hover:underline hover:text-orange-500 transition duration-300">Guests</a>
+        <a routerLink="/dashboard/manager/manage-housekeeping" class="hover:underline hover:text-orange-500 transition duration-300">Housekeeping</a>
+        <a routerLink="/dashboard/manager/manage-staff" class="hover:underline hover:text-orange-500 transition duration-300">Staff</a>
+        <a routerLink="/dashboard/manager/manage-employees" class="hover:underline hover:text-orange-500 transition duration-300">Employees</a>
+        <a routerLink="/dashboard/manager/manage-invoices" class="hover:underline hover:text-orange-500 transition duration-300">Invoices</a>
+        <a routerLink="/dashboard/manager/manage-payments" class="hover:underline hover:text-orange-500 transition duration-300">Payments</a>
+        <a routerLink="/login" class="hover:underline hover:text-orange-500 transition duration-300">Login</a>
+      </div>
+      <!-- Hamburger button — aria-expanded reflects the reactive menu signal state -->
+      <button class="md:hidden" (click)="menuService.toggleMenu()"
+              aria-label="Toggle navigation menu"
+              [attr.aria-expanded]="menuService.isMenuOpen()">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+      </button>
     </div>
-    <!-- Desktop Menu -->
-    <div class="hidden md:flex space-x-4">
-      <a routerLink="/dashboard/manager/manage-reservations" class="hover:underline hover:text-orange-500 transition duration-300">Reservations</a>
-      <a routerLink="/dashboard/manager/manage-guests" class="hover:underline hover:text-orange-500 transition duration-300">Guests</a>
-      <a routerLink="/dashboard/manager/manage-housekeeping" class="hover:underline hover:text-orange-500 transition duration-300">Housekeeping</a>
-      <a routerLink="/dashboard/manager/manage-staff" class="hover:underline hover:text-orange-500 transition duration-300">Staff</a>
-      <a routerLink="/dashboard/manager/manage-employees" class="hover:underline hover:text-orange-500 transition duration-300">Employees</a>
-      <a routerLink="/dashboard/manager/manage-invoices" class="hover:underline hover:text-orange-500 transition duration-300">Invoices</a>
-      <a routerLink="/dashboard/manager/manage-payments" class="hover:underline hover:text-orange-500 transition duration-300">Payments</a>
-      <a routerLink="/login" class="hover:underline hover:text-orange-500 transition duration-300">Login</a>
+    <!-- Mobile menu — reads isMenuOpen signal for reactive toggle -->
+    <div [ngClass]="{ 'block': menuService.isMenuOpen(), 'hidden': !menuService.isMenuOpen() }"
+         class="md:hidden bg-gray-700 text-white p-4 space-y-2">
+      <a routerLink="/dashboard/manager/manage-reservations" class="block hover:text-orange-500 transition duration-300">Reservations</a>
+      <a routerLink="/dashboard/manager/manage-guests" class="block hover:text-orange-500 transition duration-300">Guests</a>
+      <a routerLink="/dashboard/manager/manage-housekeeping" class="block hover:text-orange-500 transition duration-300">Housekeeping</a>
+      <a routerLink="/dashboard/manager/manage-staff" class="block hover:text-orange-500 transition duration-300">Staff</a>
+      <a routerLink="/dashboard/manager/manage-employees" class="block hover:text-orange-500 transition duration-300">Employees</a>
+      <a routerLink="/dashboard/manager/manage-invoices" class="block hover:text-orange-500 transition duration-300">Invoices</a>
+      <a routerLink="/dashboard/manager/manage-payments" class="block hover:text-orange-500 transition duration-300">Payments</a>
     </div>
-    <!-- Mobile Menu Button -->
-    <button class="md:hidden" (click)="menuService.toggleMenu()">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-      </svg>
-    </button>
-  </div>
-  <!-- Mobile Menu -->
-  <div [ngClass]="{ 'block': menuService.isMenuOpen, 'hidden': !menuService.isMenuOpen }"
-       class="md:hidden bg-gray-700 text-white p-4 space-y-2">
-    <a routerLink="/dashboard/manager/manage-reservations" class="block hover:text-orange-500 transition duration-300">Reservations</a>
-    <a routerLink="/dashboard/manager/manage-guests" class="block hover:text-orange-500 transition duration-300">Guests</a>
-    <a routerLink="/dashboard/manager/manage-housekeeping" class="block hover:text-orange-500 transition duration-300">Housekeeping</a>
-    <a routerLink="/dashboard/manager/manage-staff" class="block hover:text-orange-500 transition duration-300">Staff</a>
-    <a routerLink="/dashboard/manager/manage-employees" class="block hover:text-orange-500 transition duration-300">Employees</a>
-    <a routerLink="/dashboard/manager/manage-invoices" class="block hover:text-orange-500 transition duration-300">Invoices</a>
-    <a routerLink="/dashboard/manager/manage-payments" class="block hover:text-orange-500 transition duration-300">Payments</a>
-  </div>
+  </nav>
 
+  <!-- Main content landmark — wraps dashboard heading and card grid below the nav -->
+  <main>
   <div>
     <h2>Manager Dashboard</h2>
   </div>
@@ -135,6 +142,7 @@
 
     </div>
   </div>
+  </main>
 </div>
 <!-- Router outlet for child management pages -->
 <router-outlet></router-outlet>
