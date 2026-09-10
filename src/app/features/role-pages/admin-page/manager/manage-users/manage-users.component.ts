@@ -8,7 +8,7 @@ import {
 /* Centralized core imports */
 import { UserService } from '../../../../../core/services/user.service';
 import { User } from '../../../../../core/models/user.model';
-import { CrudService } from '../../../../../core/services/crud.service';
+import { CrudStateService } from '../../../../../core/services/crud-state.service';
 import { MatCard } from '@angular/material/card';
 import { FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 /* DatePipe for display, formatDate for backend submission */
@@ -41,7 +41,8 @@ export class ManageUsersComponent extends BaseCrudComponent<User> {
   ];
 
   readonly entityName = 'user';
-  readonly service: CrudService<User>;
+  /* Signal-based state service — holds reactive cache for users */
+  readonly service: CrudStateService<User>;
 
   constructor(userService: UserService) {
     super();

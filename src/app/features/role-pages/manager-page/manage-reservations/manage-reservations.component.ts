@@ -14,7 +14,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 /* Centralized core imports — NgIf removed: template migrated to @if/@else control flow */
 import { ReservationService } from '../../../../core/services/reservation.service';
 import { Reservation } from '../../../../core/models/reservation.model';
-import { CrudService } from '../../../../core/services/crud.service';
+import { CrudStateService } from '../../../../core/services/crud-state.service';
 /* Base class provides all shared CRUD logic */
 import { BaseCrudComponent } from '../../../../shared/components/base-crud/base-crud.component';
 
@@ -36,7 +36,8 @@ export class ManageReservationsComponent extends BaseCrudComponent<Reservation> 
   ];
 
   readonly entityName = 'reservation';
-  readonly service: CrudService<Reservation>;
+  /* Signal-based state service — holds reactive cache for reservations */
+  readonly service: CrudStateService<Reservation>;
 
   constructor(reservationService: ReservationService) {
     super();

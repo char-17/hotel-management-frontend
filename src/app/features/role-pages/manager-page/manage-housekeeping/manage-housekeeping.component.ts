@@ -14,7 +14,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 /* Centralized core imports — NgIf removed: template migrated to @if/@else control flow */
 import { HousekeepingService } from '../../../../core/services/housekeeping.service';
 import { Housekeeping } from '../../../../core/models/housekeeping.model';
-import { CrudService } from '../../../../core/services/crud.service';
+import { CrudStateService } from '../../../../core/services/crud-state.service';
 /* Base class provides all shared CRUD logic */
 import { BaseCrudComponent } from '../../../../shared/components/base-crud/base-crud.component';
 
@@ -36,7 +36,8 @@ export class ManageHousekeepingComponent extends BaseCrudComponent<Housekeeping>
   ];
 
   readonly entityName = 'housekeeping task';
-  readonly service: CrudService<Housekeeping>;
+  /* Signal-based state service — holds reactive cache for housekeeping tasks */
+  readonly service: CrudStateService<Housekeeping>;
 
   constructor(housekeepingService: HousekeepingService) {
     super();

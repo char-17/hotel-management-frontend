@@ -14,7 +14,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 /* Centralized core imports — NgIf removed: template migrated to @if/@else control flow */
 import { PaymentService } from '../../../../core/services/payment.service';
 import { Payment } from '../../../../core/models/payment.model';
-import { CrudService } from '../../../../core/services/crud.service';
+import { CrudStateService } from '../../../../core/services/crud-state.service';
 /* Base class provides all shared CRUD logic */
 import { BaseCrudComponent } from '../../../../shared/components/base-crud/base-crud.component';
 
@@ -36,7 +36,8 @@ export class ManagePaymentsComponent extends BaseCrudComponent<Payment> {
   ];
 
   readonly entityName = 'payment';
-  readonly service: CrudService<Payment>;
+  /* Signal-based state service — holds reactive cache for payments */
+  readonly service: CrudStateService<Payment>;
 
   constructor(paymentService: PaymentService) {
     super();

@@ -16,7 +16,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 /* Centralized core imports */
 import { RoomService } from '../../../../../core/services/room.service';
 import { Room } from '../../../../../core/models/room.model';
-import { CrudService } from '../../../../../core/services/crud.service';
+import { CrudStateService } from '../../../../../core/services/crud-state.service';
 /* Base class provides all shared CRUD logic */
 import { BaseCrudComponent } from '../../../../../shared/components/base-crud/base-crud.component';
 
@@ -39,7 +39,8 @@ export class ManageRoomsComponent extends BaseCrudComponent<Room> {
   ];
 
   readonly entityName = 'room';
-  readonly service: CrudService<Room>;
+  /* Signal-based state service — holds reactive cache for rooms */
+  readonly service: CrudStateService<Room>;
 
   constructor(roomService: RoomService) {
     super();

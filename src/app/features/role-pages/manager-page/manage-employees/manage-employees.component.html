@@ -9,7 +9,7 @@
   </h1>
 
   <!-- Data table for employees -->
-  <mat-card class="shadow-lg overflow-hidden" [hidden]="isLoading()">
+  <mat-card class="shadow-lg overflow-hidden" [hidden]="service.isLoading()">
     <div class="overflow-x-auto">
       <table mat-table [dataSource]="dataSource" matSort class="w-full">
 
@@ -127,7 +127,7 @@
     <mat-paginator [pageSizeOptions]="[5, 10, 20]" showFirstLastButtons class="border-t" aria-label="Select page of employees"></mat-paginator>
   </mat-card>
 
-  @if (isLoading()) {
+  @if (service.isLoading()) {
   <div class="flex flex-col items-center justify-center mt-16">
     <mat-spinner diameter="64" class="mb-4"></mat-spinner>
     <p class="text-lg text-gray-600">Loading employees data...</p>

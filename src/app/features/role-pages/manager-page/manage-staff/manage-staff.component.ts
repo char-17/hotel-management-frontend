@@ -14,7 +14,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 /* Centralized core imports — NgIf removed: template migrated to @if/@else control flow */
 import { StaffService } from '../../../../core/services/staff.service';
 import { Staff } from '../../../../core/models/staff.model';
-import { CrudService } from '../../../../core/services/crud.service';
+import { CrudStateService } from '../../../../core/services/crud-state.service';
 /* Base class provides all shared CRUD logic */
 import { BaseCrudComponent } from '../../../../shared/components/base-crud/base-crud.component';
 
@@ -36,7 +36,8 @@ export class ManageStaffComponent extends BaseCrudComponent<Staff> {
   ];
 
   readonly entityName = 'staff member';
-  readonly service: CrudService<Staff>;
+  /* Signal-based state service — holds reactive cache for staff */
+  readonly service: CrudStateService<Staff>;
 
   constructor(staffService: StaffService) {
     super();

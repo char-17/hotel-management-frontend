@@ -1,37 +1,75 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap, catchError, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 /* Centralized imports from core — models and environment live alongside this service */
 import { environment } from '../../../environments/environment';
 import { Page } from '../models/page.model';
 import { Room } from '../models/room.model';
 import { CrudService } from './crud.service';
+import { CrudStateService } from './crud-state.service';
 
 @Injectable({
   providedIn: 'root',
 })
-export class RoomService implements CrudService<Room> {
+export class RoomService implements CrudStateService<Room> {
   /* Uses centralized environment URL — now /api/rooms */
   private apiUrl = `${environment.apiUrl}/rooms`;
 
+  /* Private writable signals — internal state */
+  private readonly _items = signal<Room[]>([]);
+  private readonly _isLoading = signal(false);
+  private readonly _error = signal<string | null>(null);
+
+  /* Public readonly signals — components bind to these */
+  readonly items = this._items.asReadonly();
+  readonly isLoading = this._isLoading.asReadonly();
+  readonly error = this._error.asReadonly();
+
   constructor(private http: HttpClient) {}
+
+  /* Refresh signal cache from backend */
+  refresh(): void {
+    this._isLoading.set(true);
+    this._error.set(null);
+    this.http.get<Page<Room>>(this.apiUrl).pipe(
+      map(page => page.content),
+      catchError(err => {
+        this._error.set('Failed to load rooms');
+        console.error('Error loading rooms:', err);
+        return of([] as Room[]);
+      }),
+    ).subscribe(data => {
+      this._items.set(data);
+      this._isLoading.set(false);
+    });
+  }
 
   /* Standard CRUD methods — conform to CrudService<Room> interface */
   getAll(): Observable<Room[]> {
     return this.http.get<Page<Room>>(this.apiUrl).pipe(map(page => page.content));
   }
 
+  /* Pessimistic create — server confirms then cache updates */
   create(room: Room): Observable<Room> {
-    return this.http.post<Room>(this.apiUrl, room);
+    return this.http.post<Room>(this.apiUrl, room).pipe(
+      tap(created => this._items.update(items => [created, ...items])),
+    );
   }
 
+  /* Pessimistic update — server confirms then cache updates */
   update(id: number, room: Room): Observable<Room> {
-    return this.http.put<Room>(`${this.apiUrl}/${id}`, room);
+    return this.http.put<Room>(`${this.apiUrl}/${id}`, room).pipe(
+      tap(updated => this._items.update(items =>
+        items.map(item => item.id === id ? updated : item),
+      )),
+    );
   }
 
+  /* Pessimistic delete — server confirms then cache updates */
   delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
+      tap(() => this._items.update(items => items.filter(item => item.id !== id))),
+    );
   }
-
 }

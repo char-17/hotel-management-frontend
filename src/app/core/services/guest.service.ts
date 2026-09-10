@@ -1,33 +1,72 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap, catchError, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 /* Centralized imports from core — models and environment live alongside this service */
 import { environment } from '../../../environments/environment';
 import { Page } from '../models/page.model';
 import { Guest } from '../models/guest.model';
+import { CrudStateService } from './crud-state.service';
 
 @Injectable({ providedIn: 'root' })
-export class GuestService {
+export class GuestService implements CrudStateService<Guest> {
   /* Backend endpoint for guests */
   private apiUrl = `${environment.apiUrl}/guests`;
 
+  /* Private writable signals — internal state */
+  private readonly _items = signal<Guest[]>([]);
+  private readonly _isLoading = signal(false);
+  private readonly _error = signal<string | null>(null);
+
+  /* Public readonly signals — components bind to these */
+  readonly items = this._items.asReadonly();
+  readonly isLoading = this._isLoading.asReadonly();
+  readonly error = this._error.asReadonly();
+
   constructor(private http: HttpClient) {}
 
-  /* Extract content array from paginated response */
+  /* Refresh signal cache from backend */
+  refresh(): void {
+    this._isLoading.set(true);
+    this._error.set(null);
+    this.http.get<Page<Guest>>(this.apiUrl).pipe(
+      map(page => page.content),
+      catchError(err => {
+        this._error.set('Failed to load guests');
+        console.error('Error loading guests:', err);
+        return of([] as Guest[]);
+      }),
+    ).subscribe(data => {
+      this._items.set(data);
+      this._isLoading.set(false);
+    });
+  }
+
+  /* Kept for backward compat (tests) */
   getAll(): Observable<Guest[]> {
     return this.http.get<Page<Guest>>(this.apiUrl).pipe(map(page => page.content));
   }
 
+  /* Pessimistic create — server confirms then cache updates */
   create(guest: Guest): Observable<Guest> {
-    return this.http.post<Guest>(`${this.apiUrl}`, guest);
+    return this.http.post<Guest>(`${this.apiUrl}`, guest).pipe(
+      tap(created => this._items.update(items => [created, ...items])),
+    );
   }
 
+  /* Pessimistic update — server confirms then cache updates */
   update(id: number, guest: Guest): Observable<Guest> {
-    return this.http.put<Guest>(`${this.apiUrl}/${id}`, guest);
+    return this.http.put<Guest>(`${this.apiUrl}/${id}`, guest).pipe(
+      tap(updated => this._items.update(items =>
+        items.map(item => item.guestID === id ? updated : item),
+      )),
+    );
   }
 
+  /* Pessimistic delete — server confirms then cache updates */
   delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
+      tap(() => this._items.update(items => items.filter(item => item.guestID !== id))),
+    );
   }
 }

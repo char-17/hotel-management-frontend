@@ -1,5 +1,5 @@
 import {
-  AfterViewInit, ChangeDetectorRef, Directive, inject, OnInit, signal, ViewChild,
+  AfterViewInit, ChangeDetectorRef, Directive, effect, inject, OnInit, ViewChild,
 } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { MatTableDataSource } from '@angular/material/table';
@@ -8,7 +8,7 @@ import { MatSort } from '@angular/material/sort';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { catchError, of } from 'rxjs';
-import { CrudService } from '../../../core/services/crud.service';
+import { CrudStateService } from '../../../core/services/crud-state.service';
 import {
   ConfirmDialogComponent, ConfirmDialogData,
 } from '../confirm-dialog/confirm-dialog.component';
@@ -17,14 +17,13 @@ import {
  * Abstract base for all inline CRUD table components.
  * Subclasses provide: service, entityName, displayedColumns,
  * createBlankItem(), getItemId(), and buildEditForm().
- * Uses reactive forms — each row being edited gets its own FormGroup.
+ * Uses signal-based state from CrudStateService — an effect bridges
+ * service.items() to dataSource.data for automatic table updates.
  */
 @Directive()
 export abstract class BaseCrudComponent<T> implements OnInit, AfterViewInit {
   /* Shared table state — identical across all 9 manage-* components */
   dataSource = new MatTableDataSource<T>();
-  /* Reactive signal — triggers template updates without cdr.markForCheck() */
-  isLoading = signal(true);
   editingIndex: number | null = null;
   originalItem: T | null = null;
   isCreating = false;
@@ -40,14 +39,22 @@ export abstract class BaseCrudComponent<T> implements OnInit, AfterViewInit {
   protected cdr = inject(ChangeDetectorRef);
   protected fb = inject(FormBuilder);
 
-  /* Subclass must provide these members */
-  abstract readonly service: CrudService<T>;
+  /* Subclass must provide these members — CrudStateService extends CrudService with signals */
+  abstract readonly service: CrudStateService<T>;
   abstract readonly entityName: string;
   abstract readonly displayedColumns: string[];
   abstract createBlankItem(): T;
   abstract getItemId(item: T): number | undefined;
   /* Build a FormGroup pre-filled with the item's values and validators */
   abstract buildEditForm(item: T): FormGroup;
+
+  constructor() {
+    /* Bridge service.items() signal → dataSource.data + trigger OnPush change detection */
+    effect(() => {
+      this.dataSource.data = this.service.items();
+      this.cdr.markForCheck();
+    });
+  }
 
   ngOnInit(): void {
     this.loadData();
@@ -73,21 +80,9 @@ export abstract class BaseCrudComponent<T> implements OnInit, AfterViewInit {
     this.snackBar.open(msg, 'Close', { duration: 5000, panelClass: ['error-snackbar'] });
   }
 
-  /* Fetch all entities from the backend */
+  /* Trigger service to refresh signal cache from backend */
   loadData(): void {
-    this.isLoading.set(true);
-    this.service.getAll()
-      .pipe(catchError((error) => {
-        console.error(`Error loading ${this.entityName}s:`, error);
-        this.isLoading.set(false);
-        return of([]);
-      }))
-      .subscribe((data) => {
-        this.dataSource.data = data;
-        this.isLoading.set(false);
-        /* Still needed for non-signal state (dataSource, editingIndex etc.) in OnPush components */
-        this.cdr.markForCheck();
-      });
+    this.service.refresh();
   }
 
   /* Insert a blank row at the top for inline creation */
@@ -138,6 +133,7 @@ export abstract class BaseCrudComponent<T> implements OnInit, AfterViewInit {
             this.isCreating = false;
             this.editingIndex = null;
             this.editForm = null;
+            /* Refresh from server to get authoritative data with IDs */
             this.loadData();
           }
           /* Notify OnPush — editing state changed */

@@ -84,4 +84,98 @@ describe('RoomService', () => {
     expect(req.request.url).toBe(`${apiUrl}/42`);
     req.flush(null);
   });
+
+  /* Signal cache tests — verify pessimistic updates sync the items signal */
+
+  it('should update items signal after refresh()', () => {
+    const mockRooms: Room[] = [
+      { id: 1, roomNumber: '101', roomType: 'SINGLE', capacity: 1, roomPrice: 50, roomStatus: 'AVAILABLE' },
+    ];
+
+    /* Initially empty */
+    expect(service.items().length).toBe(0);
+    expect(service.isLoading()).toBe(false);
+
+    service.refresh();
+
+    /* Loading should be true while request is pending */
+    expect(service.isLoading()).toBe(true);
+
+    const req = httpMock.expectOne(apiUrl);
+    req.flush({ content: mockRooms, totalElements: 1, totalPages: 1 });
+
+    /* After response, items signal should be populated */
+    expect(service.items().length).toBe(1);
+    expect(service.items()[0].roomNumber).toBe('101');
+    expect(service.isLoading()).toBe(false);
+  });
+
+  it('should add created room to items signal after create()', () => {
+    const newRoom: Room = { roomNumber: '301', roomType: 'DELUXE', capacity: 3, roomPrice: 150, roomStatus: 'AVAILABLE' };
+    const created: Room = { ...newRoom, id: 5 };
+
+    service.create(newRoom).subscribe();
+
+    const req = httpMock.expectOne(apiUrl);
+    req.flush(created);
+
+    /* Signal cache should include the new room */
+    expect(service.items().length).toBe(1);
+    expect(service.items()[0].id).toBe(5);
+    expect(service.items()[0].roomNumber).toBe('301');
+  });
+
+  it('should update room in items signal after update()', () => {
+    /* Seed the signal cache with initial data */
+    service.refresh();
+    const req1 = httpMock.expectOne(apiUrl);
+    req1.flush({ content: [
+      { id: 1, roomNumber: '101', roomType: 'SINGLE', capacity: 1, roomPrice: 50, roomStatus: 'AVAILABLE' },
+    ], totalElements: 1, totalPages: 1 });
+
+    /* Update room 1 */
+    const updated: Room = { id: 1, roomNumber: '101', roomType: 'DOUBLE', capacity: 2, roomPrice: 90, roomStatus: 'AVAILABLE' };
+    service.update(1, updated).subscribe();
+
+    const req2 = httpMock.expectOne(`${apiUrl}/1`);
+    req2.flush(updated);
+
+    /* Signal cache should reflect the update */
+    expect(service.items().length).toBe(1);
+    expect(service.items()[0].roomType).toBe('DOUBLE');
+    expect(service.items()[0].roomPrice).toBe(90);
+  });
+
+  it('should remove room from items signal after delete()', () => {
+    /* Seed the signal cache with initial data */
+    service.refresh();
+    const req1 = httpMock.expectOne(apiUrl);
+    req1.flush({ content: [
+      { id: 1, roomNumber: '101', roomType: 'SINGLE', capacity: 1, roomPrice: 50, roomStatus: 'AVAILABLE' },
+      { id: 2, roomNumber: '102', roomType: 'DOUBLE', capacity: 2, roomPrice: 80, roomStatus: 'OCCUPIED' },
+    ], totalElements: 2, totalPages: 1 });
+
+    expect(service.items().length).toBe(2);
+
+    /* Delete room 1 */
+    service.delete(1).subscribe();
+    const req2 = httpMock.expectOne(`${apiUrl}/1`);
+    req2.flush(null);
+
+    /* Signal cache should only have room 2 */
+    expect(service.items().length).toBe(1);
+    expect(service.items()[0].id).toBe(2);
+  });
+
+  it('should set error signal on refresh failure', () => {
+    service.refresh();
+
+    const req = httpMock.expectOne(apiUrl);
+    req.flush('Server error', { status: 500, statusText: 'Internal Server Error' });
+
+    /* Error signal should be set, items should be empty */
+    expect(service.error()).toBe('Failed to load rooms');
+    expect(service.items().length).toBe(0);
+    expect(service.isLoading()).toBe(false);
+  });
 });

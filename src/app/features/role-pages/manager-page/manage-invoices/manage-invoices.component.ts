@@ -14,7 +14,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 /* Centralized core imports — NgIf removed: template migrated to @if/@else control flow */
 import { InvoiceService } from '../../../../core/services/invoice.service';
 import { Invoice } from '../../../../core/models/invoice.model';
-import { CrudService } from '../../../../core/services/crud.service';
+import { CrudStateService } from '../../../../core/services/crud-state.service';
 /* Base class provides all shared CRUD logic */
 import { BaseCrudComponent } from '../../../../shared/components/base-crud/base-crud.component';
 
@@ -36,7 +36,8 @@ export class ManageInvoicesComponent extends BaseCrudComponent<Invoice> {
   ];
 
   readonly entityName = 'invoice';
-  readonly service: CrudService<Invoice>;
+  /* Signal-based state service — holds reactive cache for invoices */
+  readonly service: CrudStateService<Invoice>;
 
   constructor(invoiceService: InvoiceService) {
     super();
