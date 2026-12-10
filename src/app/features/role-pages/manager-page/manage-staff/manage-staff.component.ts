@@ -5,7 +5,8 @@ import {
   MatHeaderRow, MatHeaderRowDef, MatRow, MatRowDef, MatTable,
 } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
+/* MatSortHeader: every column header sorts the table */
+import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { MatIcon } from '@angular/material/icon';
 import { MatCard } from '@angular/material/card';
 import { MatFabButton, MatIconButton } from '@angular/material/button';
@@ -24,7 +25,7 @@ import { BaseCrudComponent } from '../../../../shared/components/base-crud/base-
   styleUrl: './manage-staff.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule, MatIcon, MatCard, MatTable, MatSort,
+    ReactiveFormsModule, MatIcon, MatCard, MatTable, MatSort, MatSortHeader,
     MatColumnDef, MatHeaderCell, MatHeaderCellDef, MatCell, MatCellDef,
     MatIconButton, MatTooltip, MatHeaderRow, MatHeaderRowDef,
     MatRow, MatRowDef, MatPaginator, MatProgressSpinner, MatFabButton,
@@ -54,11 +55,22 @@ export class ManageStaffComponent extends BaseCrudComponent<Staff> {
 
   /* Build reactive form for inline staff editing */
   buildEditForm(item: Staff): FormGroup {
-    return this.fb.group({
+    /* Typed as a plain FormGroup so that the password control can be added below */
+    const form: FormGroup = this.fb.group({
       firstName: [item.firstName, Validators.required],
       lastName: [item.lastName, Validators.required],
       username: [item.username, Validators.required],
       email: [item.email, [Validators.required, Validators.email]],
     });
+    /* A new account needs a password (the server's rule); an existing one is edited without it */
+    if (item.id === undefined) {
+      form.addControl('password', this.fb.control('', [Validators.required, Validators.minLength(6)]));
+    }
+    return form;
+  }
+
+  /* Names the record in the delete question */
+  protected override describe(item: Staff): string {
+    return `staff member ${item.username}`;
   }
 }

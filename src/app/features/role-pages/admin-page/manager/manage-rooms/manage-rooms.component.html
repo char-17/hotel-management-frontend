@@ -8,25 +8,33 @@
     <button mat-fab color="accent" (click)="addItem()" matTooltip="Add New Room" aria-label="Add new room" class="ml-4" [disabled]="isCreating">
       <mat-icon>add</mat-icon>
     </button>
+    <!-- Refresh sits next to "+": as a floating button in the corner it covered other controls on a phone -->
+    <button mat-icon-button (click)="loadData()" matTooltip="Refresh data" aria-label="Refresh rooms" class="ml-2">
+      <mat-icon>refresh</mat-icon>
+    </button>
   </h1>
+
+  <!-- Search filters the loaded records in the browser; a click on a column header sorts by it -->
+  <input #search type="search" [value]="filterText" (input)="applyFilter(search.value)"
+         placeholder="Search rooms" aria-label="Search rooms" class="search-field">
 
   <mat-card class="shadow-lg overflow-hidden" [hidden]="service.isLoading()">
     <div class="overflow-x-auto">
       <table mat-table [dataSource]="dataSource" matSort class="w-full">
         <ng-container matColumnDef="id">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Id</th>
-          <td mat-cell *matCellDef="let room; let i = index" class="">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Id</th>
+          <td mat-cell *matCellDef="let room" class="">
             <!-- id is never editable — always show static display -->
             <span class="static-field">{{ room.id }}</span>
           </td>
         </ng-container>
 
         <ng-container matColumnDef="roomNumber">
-          <th mat-header-cell *matHeaderCellDef  class="bg-blue-50 font-bold">Room Number</th>
-          <td mat-cell *matCellDef="let room; let i = index" class="">
-            @if (editingIndex === i) {
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Room Number</th>
+          <td mat-cell *matCellDef="let room" class="">
+            @if (editingRow === room) {
               <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('roomNumber')" class="editable-field">
+              <input [formControl]="getControl('roomNumber')" aria-label="Room number" class="editable-field">
             } @else {
               <span class="static-field">{{ room.roomNumber }}</span>
             }
@@ -34,11 +42,16 @@
         </ng-container>
 
         <ng-container matColumnDef="roomType">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Room Type</th>
-          <td mat-cell *matCellDef="let room; let i = index" class="">
-            @if (editingIndex === i) {
-              <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('roomType')" class="editable-field">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Room Type</th>
+          <td mat-cell *matCellDef="let room" class="">
+            @if (editingRow === room) {
+              <!-- Usual types offered while typing; the API also takes others -->
+              <input [formControl]="getControl('roomType')" list="room-types" class="editable-field" aria-label="Room type">
+              <datalist id="room-types">
+                @for (type of roomTypes; track type) {
+                  <option [value]="type"></option>
+                }
+              </datalist>
             } @else {
               <span class="static-field">{{ room.roomType }}</span>
             }
@@ -46,11 +59,11 @@
         </ng-container>
 
         <ng-container matColumnDef="capacity">
-          <th mat-header-cell *matHeaderCellDef  class="bg-blue-50 font-bold">Capacity</th>
-          <td mat-cell *matCellDef="let room; let i = index" class="">
-            @if (editingIndex === i) {
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Capacity</th>
+          <td mat-cell *matCellDef="let room" class="">
+            @if (editingRow === room) {
               <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('capacity')" type="number" class="editable-field">
+              <input [formControl]="getControl('capacity')" aria-label="Capacity" type="number" class="editable-field">
             } @else {
               <span class="static-field">{{ room.capacity }}</span>
             }
@@ -58,11 +71,11 @@
         </ng-container>
 
         <ng-container matColumnDef="roomPrice">
-          <th mat-header-cell *matHeaderCellDef  class="bg-blue-50 font-bold">Price</th>
-          <td mat-cell *matCellDef="let room; let i = index" class="">
-            @if (editingIndex === i) {
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Price</th>
+          <td mat-cell *matCellDef="let room" class="">
+            @if (editingRow === room) {
               <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('roomPrice')" type="number" step="0.01" class="editable-field">
+              <input [formControl]="getControl('roomPrice')" aria-label="Room price" type="number" step="0.01" class="editable-field">
             } @else {
               <span class="static-field">{{ room.roomPrice }}</span>
             }
@@ -70,11 +83,15 @@
         </ng-container>
 
         <ng-container matColumnDef="roomStatus">
-          <th mat-header-cell *matHeaderCellDef  class="bg-blue-50 font-bold">Status</th>
-          <td mat-cell *matCellDef="let room; let i = index" class="">
-            @if (editingIndex === i) {
-              <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('roomStatus')" class="editable-field">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Status</th>
+          <td mat-cell *matCellDef="let room" class="">
+            @if (editingRow === room) {
+              <!-- A list of the statuses the API accepts, instead of typing one -->
+              <select [formControl]="getControl('roomStatus')" class="editable-field" aria-label="Room status">
+                @for (status of roomStatuses; track status) {
+                  <option [ngValue]="status">{{ status }}</option>
+                }
+              </select>
             } @else {
               <span class="static-field">{{ room.roomStatus }}</span>
             }
@@ -83,22 +100,22 @@
 
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold w-40">Actions</th>
-          <td mat-cell *matCellDef="let room; let i = index" class="">
+          <td mat-cell *matCellDef="let room" class="">
             <div class="flex space-x-2 justify-center">
-              @if (editingIndex !== i) {
+              @if (editingRow !== room) {
                 <button mat-icon-button
                         color="primary"
-                        (click)="editItem(i)"
+                        (click)="editItem(room)"
                         matTooltip="Edit"
                         aria-label="Edit room"
                         class="action-button">
                   <mat-icon>edit</mat-icon>
                 </button>
               }
-              @if (editingIndex === i) {
+              @if (editingRow === room) {
                 <button mat-icon-button
                         color="primary"
-                        (click)="saveItem(i)"
+                        (click)="saveItem()"
                         matTooltip="Save"
                         aria-label="Save room"
                         class="action-button">
@@ -112,21 +129,24 @@
                   <mat-icon>cancel</mat-icon>
                 </button>
               }
-              <button mat-icon-button
-                      color="warn"
-                      (click)="deleteItem(i)"
-                      matTooltip="Delete"
-                      aria-label="Delete room"
-                      class="action-button">
-                <mat-icon>delete</mat-icon>
-              </button>
+              <!-- A row that was never saved has nothing to delete -->
+              @if (!(isCreating && editingRow === room)) {
+                <button mat-icon-button
+                        color="warn"
+                        (click)="deleteItem(room)"
+                        matTooltip="Delete"
+                        aria-label="Delete room"
+                        class="action-button">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
             </div>
           </td>
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns" class="h-12"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;"
-            [class.bg-blue-50]="editingIndex !== null && editingIndex === dataSource.data.indexOf(row)"
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" (keydown.enter)="saveOnEnter($event, row)"
+            [class.bg-blue-50]="row === editingRow"
             class="hover:bg-gray-50 transition-colors"></tr>
 
       </table>
@@ -148,12 +168,6 @@
   </div>
   }
 
-  <div class="fixed bottom-4 right-4">
-    <!-- Refresh button — reloads rooms from the API -->
-    <button mat-fab color="primary" (click)="loadData()" matTooltip="Refresh data" aria-label="Refresh rooms">
-      <mat-icon>refresh</mat-icon>
-    </button>
-  </div>
 
 </div>
 </div>

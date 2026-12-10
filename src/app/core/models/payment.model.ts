@@ -4,5 +4,9 @@ export interface Payment {
   paymentDate: string;
   amount: number;
   paymentMethod: string;
-  invoice?: { invoiceId: number };
+  /* null when the payment is not linked to an invoice: the API sends null, not a missing field */
+  invoice?: { invoiceId: number; amount?: number } | null;
 }
+
+/* Offered while typing the method; the API takes any text, so other methods remain possible */
+export const PAYMENT_METHODS = ['CASH', 'CARD', 'BANK_TRANSFER'] as const;

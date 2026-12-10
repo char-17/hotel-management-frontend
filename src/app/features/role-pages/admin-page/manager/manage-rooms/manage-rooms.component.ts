@@ -8,14 +8,15 @@ import {
 import { MatPaginator } from '@angular/material/paginator';
 import { MatIcon } from '@angular/material/icon';
 import { MatCard } from '@angular/material/card';
-import { MatSort } from '@angular/material/sort';
+/* MatSortHeader: every column header sorts the table */
+import { MatSort, MatSortHeader } from '@angular/material/sort';
 /* NgIf import removed — template migrated to @if/@else control flow */
 import { MatFabButton, MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 /* Centralized core imports */
 import { RoomService } from '../../../../../core/services/room.service';
-import { Room } from '../../../../../core/models/room.model';
+import { Room, ROOM_STATUSES, ROOM_TYPES } from '../../../../../core/models/room.model';
 import { CrudStateService } from '../../../../../core/services/crud-state.service';
 /* Base class provides all shared CRUD logic */
 import { BaseCrudComponent } from '../../../../../shared/components/base-crud/base-crud.component';
@@ -26,7 +27,7 @@ import { BaseCrudComponent } from '../../../../../shared/components/base-crud/ba
     styleUrl: './manage-rooms.component.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        MatIcon, MatCard, MatTable, MatSort,
+        MatIcon, MatCard, MatTable, MatSort, MatSortHeader,
         MatColumnDef, MatHeaderCell, MatHeaderCellDef, MatCell, MatCellDef,
         ReactiveFormsModule, MatIconButton, MatTooltip,
         MatHeaderRow, MatHeaderRowDef, MatRow, MatRowDef,
@@ -41,6 +42,9 @@ export class ManageRoomsComponent extends BaseCrudComponent<Room> {
   readonly entityName = 'room';
   /* Signal-based state service — holds reactive cache for rooms */
   readonly service: CrudStateService<Room>;
+  /* A list for the status (a misspelt one was refused) and suggestions for the type */
+  readonly roomStatuses = ROOM_STATUSES;
+  readonly roomTypes = ROOM_TYPES;
 
   constructor(roomService: RoomService) {
     super();
@@ -64,5 +68,10 @@ export class ManageRoomsComponent extends BaseCrudComponent<Room> {
       roomPrice: [item.roomPrice, [Validators.required, Validators.min(0)]],
       roomStatus: [item.roomStatus, Validators.required],
     });
+  }
+
+  /* Names the record in the delete question */
+  protected override describe(item: Room): string {
+    return `room ${item.roomNumber} (#${item.id})`;
   }
 }

@@ -1,47 +1,34 @@
 <div>
-  <!-- Landmark nav wraps sticky header + mobile menu for screen reader navigation -->
-  <nav aria-label="Admin navigation">
-    <!-- Sticky header navbar -->
-    <div class="sticky top-0 bg-red-900 text-white flex items-center justify-between p-4 z-50 shadow-md">
-      <div class="text-lg font-semibold">
-        <a routerLink="dashboard/admin">Hotel Management</a>
-      </div>
-      <div class="hidden md:flex space-x-4">
+  <!-- Section bar. The links form one row that scrolls sideways on a phone: a second menu button under
+       the site's own was confusing, and its menu stayed open after a link was chosen -->
+  <nav aria-label="Admin navigation" class="sticky top-0 z-50 bg-red-900 text-white shadow-md">
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 p-4">
+      <!-- Names this section instead of repeating the site title of the bar above; the path is absolute
+           because the relative one led to /dashboard/admin/dashboard/admin and dropped the user on the home page -->
+      <a routerLink="/dashboard/admin" class="text-lg font-semibold mr-auto">Admin panel</a>
+      <div class="flex gap-4 overflow-x-auto whitespace-nowrap max-w-full">
         <!-- Bookings link removed — reservations are the single source of truth -->
-        <a routerLink="/dashboard/admin/manage-users" class="hover:underline hover:text-orange-500 transition duration-300">Manage Users</a>
-        <a routerLink="/dashboard/admin/manage-rooms" class="hover:underline hover:text-orange-500 transition duration-300">Manage Rooms</a>
+        <a routerLink="/dashboard/admin/manage-users" routerLinkActive="underline" class="hover:underline hover:text-orange-500 transition duration-300">Manage Users</a>
+        <a routerLink="/dashboard/admin/manage-rooms" routerLinkActive="underline" class="hover:underline hover:text-orange-500 transition duration-300">Manage Rooms</a>
         <a routerLink="/dashboard/manager" class="hover:underline hover:text-orange-500 transition duration-300">Manager View</a>
       </div>
-      <!-- Hamburger button — aria-expanded reflects the reactive menu signal state -->
-      <button class="md:hidden" (click)="menuService.toggleMenu()"
-              aria-label="Toggle navigation menu"
-              [attr.aria-expanded]="menuService.isMenuOpen()">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-        </svg>
-      </button>
-    </div>
-    <!-- Mobile menu — reads isMenuOpen signal for reactive toggle -->
-    <div [ngClass]="{ 'block': menuService.isMenuOpen(), 'hidden': !menuService.isMenuOpen() }" class="md:hidden bg-orange-900 text-white p-4 space-y-2">
-      <a routerLink="/dashboard/admin/manage-users" class="block hover:underline hover:text-orange-500 transition duration-300">Manage Users</a>
-      <a routerLink="/dashboard/admin/manage-rooms" class="block hover:underline hover:text-orange-500 transition duration-300">Manage Rooms</a>
-      <a routerLink="/dashboard/manager" class="block hover:underline hover:text-orange-500 transition duration-300">Manager View</a>
     </div>
   </nav>
 
-  <!-- Main content landmark — wraps all dashboard page content below the nav -->
+  <!-- Main content landmark — the start page, or the table opened from it -->
   <main>
-  <!-- Dashboard stats section -->
+  <!-- Start page only: an opened table replaces it instead of appearing below it with old figures -->
+  @if (showOverview()) {
   <div class="px-4 py-6">
     <h2 class="text-2xl font-bold text-gray-800 mb-4">Dashboard</h2>
 
-    @if (isLoadingStats) {
+    @if (isLoadingStats()) {
       <div class="flex justify-center py-8">
         <mat-spinner diameter="48"></mat-spinner>
       </div>
     }
 
-    @if (stats) {
+    @if (stats(); as stats) {
       <!-- Stats cards row 1: Rooms -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         <mat-card class="text-center p-4">
@@ -128,6 +115,10 @@
       </a>
     </div>
   </div>
+  }
+
+  <!-- Child management pages; while one is open the start page above is hidden, and coming back
+       reloads the figures -->
+  <router-outlet (activate)="showOverview.set(false)" (deactivate)="returnToOverview()"></router-outlet>
   </main>
 </div>
-<router-outlet></router-outlet>

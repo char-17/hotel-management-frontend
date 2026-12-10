@@ -1,27 +1,71 @@
-# HotelManagementFrontend
+# Hotel Management — Angular client
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.1.0.
+Web client for a small hotel: role-based dashboards and editable tables for rooms, guests,
+reservations, housekeeping, staff, employees, invoices and payments.
 
-## Development server
+It talks to the Spring Boot REST API in
+[hotel-management](https://github.com/char-17/hotel-management).
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+## Stack
 
-## Code scaffolding
+- Angular 20: standalone components, signals, `OnPush`, built-in control flow, lazy-loaded routes
+- Angular Material and Tailwind CSS
+- Unit tests with Karma/Jasmine, end-to-end tests with Playwright
+- GitHub Actions: production build and unit tests on every push
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+## Where to look
 
-## Build
+| Path | What it shows |
+|---|---|
+| `src/app/shared/components/base-crud` | One generic class drives all the inline-editable tables: search, sorting, paging, refusals shown with the server's reason |
+| `src/app/core/services` | Signal-based state per resource behind a common interface |
+| `src/app/core/guards`, `src/app/core/interceptor` | Role-based route protection, JWT on every request, central error handling |
+| `e2e` | Each test creates its own data through the API and removes it afterwards (a stay that was checked in keeps its records, as the API requires) |
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+## Run it
 
-## Running unit tests
+You need Node.js 22. Start the [backend](https://github.com/char-17/hotel-management) first
+(port 8081), then:
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+```bash
+npm ci
+npm start
+```
 
-## Running end-to-end tests
+Open http://localhost:4200 and sign in with one of the demo accounts that the backend creates in
+its development profile: `admin` / `admin123` or `manager` / `manager123`.
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+## Tests
 
-## Further help
+```bash
+npm run test:ci
+```
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+The end-to-end tests drive the real application, so the backend has to be running. Use a
+development database.
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run e2e
+```
+
+The first command is needed only once. Playwright starts the Angular dev server itself.
+
+## Production build
+
+Put the real API address into `src/environments/environment.prod.ts` (it holds a placeholder),
+then:
+
+```bash
+npm run build
+```
+
+## Known limitations
+
+- Each table loads up to 1000 records and pages, sorts and searches them in the browser. A hotel
+  stays below that for years; beyond it the tables need server-side paging.
+- Accounts made through the public sign-up page are clients and have no screens; an administrator
+  creates staff and managers on the user or staff screen.

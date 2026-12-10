@@ -1,0 +1,57 @@
+name: E2E Tests (Manual)
+
+# Manual trigger only — builds the backend from its own repository, so it is not run on every push
+on:
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java (for Spring Boot backend)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Check out the backend
+        uses: actions/checkout@v4
+        with:
+          repository: char-17/hotel-management
+          path: backend
+
+      # Dev profile: H2 database and the demo accounts the tests sign in with. Named explicitly: the
+      # backend no longer falls back to it. "bash mvnw" because the wrapper is committed without the
+      # executable bit.
+      - name: Start the backend and wait for port 8081
+        working-directory: backend
+        run: |
+          bash mvnw -B -q -DskipTests package
+          nohup java -jar target/*.jar --spring.profiles.active=dev > backend.log 2>&1 &
+          timeout 90 bash -c 'until (echo > /dev/tcp/localhost/8081) 2>/dev/null; do sleep 2; done'
+
+      - name: Run E2E tests
+        run: npx playwright test
+
+      - name: Upload Playwright report on failure
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

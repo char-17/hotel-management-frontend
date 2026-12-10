@@ -5,6 +5,8 @@ import { map } from 'rxjs/operators';
 /* Centralized imports from core — models and environment live alongside this service */
 import { environment } from '../../../environments/environment';
 import { Page } from '../models/page.model';
+/* Every record, not the API's first 20: the table pages, sorts and searches them itself */
+import { LIST_ALL_PARAMS } from '../constants/list-limit.constant';
 import { Payment } from '../models/payment.model';
 import { CrudStateService } from './crud-state.service';
 
@@ -29,7 +31,7 @@ export class PaymentService implements CrudStateService<Payment> {
   refresh(): void {
     this._isLoading.set(true);
     this._error.set(null);
-    this.http.get<Page<Payment>>(this.apiUrl).pipe(
+    this.http.get<Page<Payment>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(
       map(page => page.content),
       catchError(err => {
         this._error.set('Failed to load payments');
@@ -44,7 +46,7 @@ export class PaymentService implements CrudStateService<Payment> {
 
   /* Kept for backward compat (tests) */
   getAll(): Observable<Payment[]> {
-    return this.http.get<Page<Payment>>(this.apiUrl).pipe(map(page => page.content));
+    return this.http.get<Page<Payment>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(map(page => page.content));
   }
 
   getById(id: number): Observable<Payment> {

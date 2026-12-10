@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, ActivatedRouteSnapshot } from '@angular/router';
+import { Router, ActivatedRouteSnapshot, UrlTree } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -24,9 +24,13 @@ describe('authGuard', () => {
     return { data: { roles } } as unknown as ActivatedRouteSnapshot;
   }
 
+  /* Stands for the redirect the guard returns; its contents do not matter here */
+  const LOGIN_PAGE = {} as UrlTree;
+
   beforeEach(() => {
     localStorage.clear();
-    const routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    const routerSpy = jasmine.createSpyObj('Router', ['navigate', 'createUrlTree']);
+    routerSpy.createUrlTree.and.returnValue(LOGIN_PAGE);
     const dialogSpy = jasmine.createSpyObj('MatDialog', ['open']);
     /* Mock dialog.open to return a ref with afterClosed observable */
     dialogSpy.open.and.returnValue({
@@ -72,11 +76,13 @@ describe('authGuard', () => {
     expect(result).toBeFalse();
   });
 
-  it('should deny access when no token is set', async () => {
+  it('should send a visitor who is not signed in to the login page, without a dialog', async () => {
     const result = await TestBed.runInInjectionContext(() =>
       authGuard(makeRoute(['admin']), {} as any)
     );
-    expect(result).toBeFalse();
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/login']);
+    expect(result).toBe(LOGIN_PAGE);
+    expect(dialog.open).not.toHaveBeenCalled();
   });
 
   it('should open a dialog on denial', async () => {
@@ -112,6 +118,7 @@ describe('authGuard', () => {
   });
 
   it('should deny when route has no roles defined (empty array)', async () => {
+    authService.setAuth(fakeJwt({ role: 'staff' }));
     const result = await TestBed.runInInjectionContext(() =>
       authGuard({ data: {} } as unknown as ActivatedRouteSnapshot, {} as any)
     );

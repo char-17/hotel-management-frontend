@@ -40,7 +40,7 @@ describe('LoginComponent', () => {
         { provide: LoginService, useValue: loginSpy },
         { provide: Router, useValue: routerSpy },
         { provide: MatSnackBar, useValue: snackBarSpy },
-        /* RouterLink in NavToolbar requires ActivatedRoute */
+        /* The router is a spy here; this keeps anything that asks for the active route satisfied */
         { provide: ActivatedRoute, useValue: {} },
       ],
     }).compileComponents();
@@ -137,13 +137,5 @@ describe('LoginComponent', () => {
 
     /* unknown role not in ROLE_DASHBOARD → falls back to /dashboard */
     expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
-  });
-
-  it('should toggle mobile menu', () => {
-    expect(component.isMenuOpen).toBeFalse();
-    component.toggleMenu();
-    expect(component.isMenuOpen).toBeTrue();
-    component.toggleMenu();
-    expect(component.isMenuOpen).toBeFalse();
   });
 });

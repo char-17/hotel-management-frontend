@@ -5,7 +5,8 @@ import {
   MatHeaderRow, MatHeaderRowDef, MatRow, MatRowDef, MatTable,
 } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
-import { MatSort } from '@angular/material/sort';
+/* MatSortHeader: every column header sorts the table */
+import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { MatIcon } from '@angular/material/icon';
 import { MatCard } from '@angular/material/card';
 import { MatFabButton, MatIconButton } from '@angular/material/button';
@@ -24,7 +25,7 @@ import { BaseCrudComponent } from '../../../../shared/components/base-crud/base-
   styleUrl: './manage-guests.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule, MatIcon, MatCard, MatTable, MatSort,
+    ReactiveFormsModule, MatIcon, MatCard, MatTable, MatSort, MatSortHeader,
     MatColumnDef, MatHeaderCell, MatHeaderCellDef, MatCell, MatCellDef,
     MatIconButton, MatTooltip, MatHeaderRow, MatHeaderRowDef,
     MatRow, MatRowDef, MatPaginator, MatProgressSpinner, MatFabButton,
@@ -65,5 +66,10 @@ export class ManageGuestsComponent extends BaseCrudComponent<Guest> {
       nationality: [item.nationality],
       passportNumber: [item.passportNumber],
     });
+  }
+
+  /* Names the record in the delete question */
+  protected override describe(item: Guest): string {
+    return `guest ${item.firstName} ${item.lastName}`;
   }
 }

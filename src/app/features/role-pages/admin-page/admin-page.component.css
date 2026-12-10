@@ -38,4 +38,12 @@ mat-card:hover{
   background-color: lightgrey;
 }
 
+/* The figure cards draw their icons at 30px (text-3xl) while Material's icon box stays 24px,
+   which cut them off — let the box follow the icon size */
+mat-icon.text-3xl {
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+}
+
 

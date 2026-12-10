@@ -21,6 +21,16 @@ body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
   @apply w-full p-1 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500;
 }
 
+/* A field the save refused stays marked, so the user sees which one the message means */
+.editable-field.ng-invalid.ng-touched {
+  @apply border-red-500 ring-1 ring-red-500;
+}
+
+/* Search box above each table */
+.search-field {
+  @apply w-full max-w-md mb-4 p-2 border border-gray-300 rounded bg-white focus:outline-none focus:ring-2 focus:ring-blue-500;
+}
+
 /* Read-only cell text */
 .static-field {
   @apply truncate;

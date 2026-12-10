@@ -5,6 +5,8 @@ import { map } from 'rxjs/operators';
 /* Centralized imports from core — models and environment live alongside this service */
 import { environment } from '../../../environments/environment';
 import { Page } from '../models/page.model';
+/* Every record, not the API's first 20: the table pages, sorts and searches them itself */
+import { LIST_ALL_PARAMS } from '../constants/list-limit.constant';
 import { Staff } from '../models/staff.model';
 import { CrudStateService } from './crud-state.service';
 
@@ -29,7 +31,7 @@ export class StaffService implements CrudStateService<Staff> {
   refresh(): void {
     this._isLoading.set(true);
     this._error.set(null);
-    this.http.get<Page<Staff>>(this.apiUrl).pipe(
+    this.http.get<Page<Staff>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(
       map(page => page.content),
       catchError(err => {
         this._error.set('Failed to load staff');
@@ -44,7 +46,7 @@ export class StaffService implements CrudStateService<Staff> {
 
   /* Kept for backward compat (tests) */
   getAll(): Observable<Staff[]> {
-    return this.http.get<Page<Staff>>(this.apiUrl).pipe(map(page => page.content));
+    return this.http.get<Page<Staff>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(map(page => page.content));
   }
 
   /* Pessimistic create — server confirms then cache updates */

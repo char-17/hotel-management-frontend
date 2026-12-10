@@ -6,6 +6,8 @@ import { Observable, tap, catchError, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { User } from '../models/user.model';
 import { Page } from '../models/page.model';
+/* Every record, not the API's first 20: the table pages, sorts and searches them itself */
+import { LIST_ALL_PARAMS } from '../constants/list-limit.constant';
 import { CrudStateService } from './crud-state.service';
 
 @Injectable({ providedIn: 'root' })
@@ -28,7 +30,7 @@ export class UserService implements CrudStateService<User> {
   refresh(): void {
     this._isLoading.set(true);
     this._error.set(null);
-    this.http.get<Page<User>>(this.apiUrl).pipe(
+    this.http.get<Page<User>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(
       map(page => page.content),
       catchError(err => {
         this._error.set('Failed to load users');
@@ -43,7 +45,7 @@ export class UserService implements CrudStateService<User> {
 
   /* Standard CRUD methods — conform to CrudService<User> interface */
   getAll(): Observable<User[]> {
-    return this.http.get<Page<User>>(this.apiUrl).pipe(map(page => page.content));
+    return this.http.get<Page<User>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(map(page => page.content));
   }
 
   /* Create a new user — POST to /api/auth/register since UsersController has no POST */

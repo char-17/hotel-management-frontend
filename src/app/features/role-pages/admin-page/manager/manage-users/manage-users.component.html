@@ -4,25 +4,39 @@
   <h1 class="text-3xl font-bold text-gray-800 mb-6 flex items-center">
     <mat-icon class="mr-2 text-blue-600">people</mat-icon>
     User Management
-    <button mat-fab color="primary" (click)="addItem()" matTooltip="Add New User" aria-label="Add new user" class="ml-4">
+    <!-- Disabled while a new row is open, as on the other tables -->
+    <button mat-fab color="primary" (click)="addItem()" matTooltip="Add New User" aria-label="Add new user" class="ml-4" [disabled]="isCreating">
       <mat-icon>add</mat-icon>
     </button>
+    <!-- Refresh sits next to "+": as a floating button in the corner it covered other controls on a phone -->
+    <button mat-icon-button (click)="loadData()" matTooltip="Refresh data" aria-label="Refresh users" class="ml-2">
+      <mat-icon>refresh</mat-icon>
+    </button>
   </h1>
+
+  <!-- Search filters the loaded records in the browser; a click on a column header sorts by it -->
+  <input #search type="search" [value]="filterText" (input)="applyFilter(search.value)"
+         placeholder="Search users" aria-label="Search users" class="search-field">
 
   <mat-card class="shadow-lg overflow-hidden" [hidden]="service.isLoading()">
     <div class="overflow-x-auto">
       <table mat-table [dataSource]="dataSource" matSort class="w-full justify-center">
         <ng-container matColumnDef="id">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">ID</th>
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">ID</th>
           <td mat-cell *matCellDef="let user" class="py-3 px-4">{{ user.id }}</td>
         </ng-container>
 
         <ng-container matColumnDef="username">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Username</th>
-          <td mat-cell *matCellDef="let user; let i = index" class="py-3 px-4">
-            @if (editingIndex === i) {
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Username</th>
+          <td mat-cell *matCellDef="let user" class="py-3 px-4">
+            @if (editingRow === user) {
               <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('username')" class="editable-field">
+              <input [formControl]="getControl('username')" class="editable-field" aria-label="Username">
+              <!-- Only a new row has a password: an account cannot be created without one -->
+              @if (user.id === undefined) {
+                <input [formControl]="getControl('password')" type="password" autocomplete="new-password"
+                       placeholder="Password (6+ characters)" aria-label="Password" class="editable-field">
+              }
             } @else {
               <span class="static-field">{{ user.username }}</span>
             }
@@ -32,11 +46,11 @@
         <!-- Password column removed — passwords must never be displayed in the UI -->
 
         <ng-container matColumnDef="firstName">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">First Name</th>
-          <td mat-cell *matCellDef="let user; let i = index" class="py-3 px-4">
-            @if (editingIndex === i) {
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">First Name</th>
+          <td mat-cell *matCellDef="let user" class="py-3 px-4">
+            @if (editingRow === user) {
               <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('firstName')" class="editable-field">
+              <input [formControl]="getControl('firstName')" aria-label="First name" class="editable-field">
             } @else {
               <span class="static-field">{{ user.firstName }}</span>
             }
@@ -44,11 +58,11 @@
         </ng-container>
 
         <ng-container matColumnDef="lastName">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Last Name</th>
-          <td mat-cell *matCellDef="let user; let i = index" class="py-3 px-4">
-            @if (editingIndex === i) {
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Last Name</th>
+          <td mat-cell *matCellDef="let user" class="py-3 px-4">
+            @if (editingRow === user) {
               <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('lastName')" class="editable-field">
+              <input [formControl]="getControl('lastName')" aria-label="Last name" class="editable-field">
             } @else {
               <span class="static-field">{{ user.lastName }}</span>
             }
@@ -56,11 +70,11 @@
         </ng-container>
 
         <ng-container matColumnDef="email">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Email</th>
-          <td mat-cell *matCellDef="let user; let i = index" class="py-3 px-4">
-            @if (editingIndex === i) {
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Email</th>
+          <td mat-cell *matCellDef="let user" class="py-3 px-4">
+            @if (editingRow === user) {
               <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('email')" class="editable-field">
+              <input [formControl]="getControl('email')" aria-label="Email" class="editable-field">
             } @else {
               <span class="static-field">{{ user.email }}</span>
             }
@@ -68,59 +82,68 @@
         </ng-container>
 
         <ng-container matColumnDef="gender">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Gender</th>
-          <td mat-cell *matCellDef="let user; let i = index" class="py-3 px-4">
-            @if (editingIndex === i) {
-              <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('gender')" class="editable-field">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Gender</th>
+          <td mat-cell *matCellDef="let user" class="py-3 px-4">
+            @if (editingRow === user) {
+              <!-- Optional, with the same choices as the sign-up form -->
+              <select [formControl]="getControl('gender')" class="editable-field" aria-label="Gender">
+                <option [ngValue]="null">Not given</option>
+                @for (gender of genders; track gender.value) {
+                  <option [ngValue]="gender.value">{{ gender.name }}</option>
+                }
+              </select>
             } @else {
-              <span class="static-field">{{ user.gender }}</span>
+              <span class="static-field">{{ user.gender || '—' }}</span>
             }
           </td>
         </ng-container>
 
         <ng-container matColumnDef="dateOfBirth">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Date of Birth</th>
-          <td mat-cell *matCellDef="let user; let i = index" class="py-3 px-4">
-            @if (editingIndex === i) {
-              <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input type="date" [formControl]="getControl('dateOfBirth')" class="editable-field">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Date of Birth</th>
+          <td mat-cell *matCellDef="let user" class="py-3 px-4">
+            @if (editingRow === user) {
+              <!-- Optional: may stay empty -->
+              <input type="date" [formControl]="getControl('dateOfBirth')" class="editable-field" aria-label="Date of birth">
             } @else {
-              <span class="static-field">{{ user.dateOfBirth | date }}</span>
+              <span class="static-field">{{ (user.dateOfBirth | date) || '—' }}</span>
             }
           </td>
         </ng-container>
 
         <ng-container matColumnDef="role">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Role</th>
-          <td mat-cell *matCellDef="let user; let i = index" class="py-3 px-4">
-            @if (editingIndex === i) {
-              <!-- Bound to reactive FormGroup via BaseCrudComponent.getControl() -->
-              <input [formControl]="getControl('role')" class="editable-field">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Role</th>
+          <td mat-cell *matCellDef="let user" class="py-3 px-4">
+            @if (editingRow === user) {
+              <!-- The roles by name instead of a number to type -->
+              <select [formControl]="getControl('role')" class="editable-field" aria-label="Role">
+                @for (role of roles; track role.value) {
+                  <option [ngValue]="role.value">{{ role.name }}</option>
+                }
+              </select>
             } @else {
-              <span class="static-field">{{ user.role }}</span>
+              <span class="static-field">{{ roleNames[user.role] ?? 'Unknown (' + user.role + ')' }}</span>
             }
           </td>
         </ng-container>
 
         <ng-container matColumnDef="actions" >
           <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold w-40">Actions</th>
-          <td mat-cell *matCellDef="let user; let i = index" class="py-3 px-4">
+          <td mat-cell *matCellDef="let user" class="py-3 px-4">
             <div class="flex space-x-2 justify-center">
-              @if (editingIndex !== i) {
+              @if (editingRow !== user) {
                 <button mat-icon-button
                         color="primary"
-                        (click)="editItem(i)"
+                        (click)="editItem(user)"
                         matTooltip="Edit"
                         aria-label="Edit user"
                         class="action-button">
                   <mat-icon>edit</mat-icon>
                 </button>
               }
-              @if (editingIndex === i) {
+              @if (editingRow === user) {
                 <button mat-icon-button
                         color="primary"
-                        (click)="saveItem(i)"
+                        (click)="saveItem()"
                         matTooltip="Save"
                         aria-label="Save user"
                         class="action-button">
@@ -134,21 +157,24 @@
                   <mat-icon>cancel</mat-icon>
                 </button>
               }
-              <button mat-icon-button
-                      color="warn"
-                      (click)="deleteItem(i)"
-                      matTooltip="Delete"
-                      aria-label="Delete user"
-                      class="action-button">
-                <mat-icon>delete</mat-icon>
-              </button>
+              <!-- A row that was never saved has nothing to delete -->
+              @if (!(isCreating && editingRow === user)) {
+                <button mat-icon-button
+                        color="warn"
+                        (click)="deleteItem(user)"
+                        matTooltip="Delete"
+                        aria-label="Delete user"
+                        class="action-button">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
             </div>
           </td>
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns" class="h-12"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;"
-            [class.bg-blue-50]="editingIndex !== null && editingIndex === row.index"
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" (keydown.enter)="saveOnEnter($event, row)"
+            [class.bg-blue-50]="row === editingRow"
             class="hover:bg-gray-50 transition-colors"></tr>
       </table>
     </div>
@@ -168,10 +194,4 @@
   }
 </div>
 
-<div class="fixed bottom-4 right-4">
-  <!-- Refresh button — reloads users from the API -->
-  <button mat-fab color="primary" (click)="loadData()" matTooltip="Refresh data" aria-label="Refresh users">
-    <mat-icon>refresh</mat-icon>
-  </button>
-</div>
 </div>

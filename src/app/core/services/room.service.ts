@@ -5,6 +5,8 @@ import { map } from 'rxjs/operators';
 /* Centralized imports from core — models and environment live alongside this service */
 import { environment } from '../../../environments/environment';
 import { Page } from '../models/page.model';
+/* Every record, not the API's first 20: the table pages, sorts and searches them itself */
+import { LIST_ALL_PARAMS } from '../constants/list-limit.constant';
 import { Room } from '../models/room.model';
 import { CrudService } from './crud.service';
 import { CrudStateService } from './crud-state.service';
@@ -32,7 +34,7 @@ export class RoomService implements CrudStateService<Room> {
   refresh(): void {
     this._isLoading.set(true);
     this._error.set(null);
-    this.http.get<Page<Room>>(this.apiUrl).pipe(
+    this.http.get<Page<Room>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(
       map(page => page.content),
       catchError(err => {
         this._error.set('Failed to load rooms');
@@ -47,7 +49,7 @@ export class RoomService implements CrudStateService<Room> {
 
   /* Standard CRUD methods — conform to CrudService<Room> interface */
   getAll(): Observable<Room[]> {
-    return this.http.get<Page<Room>>(this.apiUrl).pipe(map(page => page.content));
+    return this.http.get<Page<Room>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(map(page => page.content));
   }
 
   /* Pessimistic create — server confirms then cache updates */

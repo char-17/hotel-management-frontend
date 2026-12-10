@@ -61,6 +61,9 @@ export const routes: Routes = [
       {
         path: 'manage-staff',
         loadComponent: () => import('./features/role-pages/manager-page/manage-staff/manage-staff.component').then(m => m.ManageStaffComponent),
+        /* Staff accounts are an administrator's job, as on the API; a manager got an empty table here */
+        canActivate: [authGuard],
+        data: { roles: ['admin'] },
       },
       {
         path: 'manage-employees',

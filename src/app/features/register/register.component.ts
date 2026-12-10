@@ -1,4 +1,6 @@
 import { Component, inject } from '@angular/core';
+/* formatDate keeps the picked calendar day (see register()) */
+import { formatDate } from '@angular/common';
 import {
   AbstractControl,
   FormBuilder,
@@ -22,7 +24,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { NavToolbarComponent } from '../../shared/navbar/nav-toolbar/nav-toolbar.component';
 
 import { RegisterRequest, RegisterService } from './register.service';
 import { Router } from '@angular/router';
@@ -59,7 +60,6 @@ export class MyErrorStateMatcher implements ErrorStateMatcher {
         MatDatepickerModule,
         MatNativeDateModule,
         MatOptionModule,
-        NavToolbarComponent,
     ]
 })
 export class RegisterComponent {
@@ -122,13 +122,16 @@ export class RegisterComponent {
       firstName: formValue.firstName,
       lastName: formValue.lastName,
       gender: formValue.validSelection,
-      dateOfBirth: formValue.dateOfBirth.toISOString().split('T')[0], // YYYY-MM-DD
+      /* Format in local time: toISOString() converts to UTC and, east of Greenwich,
+         saved the day before the one the user picked */
+      dateOfBirth: formatDate(formValue.dateOfBirth, 'yyyy-MM-dd', 'en-US'),
     };
 
     this.registerService.register(request).subscribe({
       next: (response) => {
+        /* Must match the backend's text exactly, or a successful sign-up looks like an error */
         if (
-          response.registrationErrorMessage === 'Registration Successfully!'
+          response.registrationErrorMessage === 'Registration successful!'
         ) {
           this.onRegisterSuccess();
         } else {

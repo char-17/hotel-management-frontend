@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
+import { HttpStatusCode } from '@angular/common/http';
 import { MatCard, MatCardContent, MatCardTitle } from '@angular/material/card';
 import { FormsModule } from '@angular/forms';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
-import { NavToolbarComponent } from '../../shared/navbar/nav-toolbar/nav-toolbar.component';
 import { LoginService } from './login.service';
 import { LoginResponse } from './interfaces/login-response';
 import { LoginRequest } from './interfaces/login-request';
@@ -26,12 +26,10 @@ import { ROLE_DASHBOARD } from '../../core/constants/role-dashboard.constant';
         MatFormField,
         MatInput,
         MatLabel,
-        NavToolbarComponent,
     ]
 })
 export class LoginComponent {
   user = { username: '', password: '' };
-  isMenuOpen = false;
 
   constructor(
     private loginService: LoginService,
@@ -46,10 +44,6 @@ export class LoginComponent {
   }
   private showError(msg: string): void {
     this.snackBar.open(msg, 'Close', { duration: 5000, panelClass: ['error-snackbar'] });
-  }
-
-  toggleMenu() {
-    this.isMenuOpen = !this.isMenuOpen;
   }
 
   login(): void {
@@ -76,8 +70,9 @@ export class LoginComponent {
       },
       error: (err) => {
         console.error('Error while trying to log in', err);
-        /* Show error feedback via Material snackbar instead of native alert */
-        this.showError('An error occurred, please try again later');
+        /* After repeated wrong passwords the server pauses sign-in and says for how long */
+        const paused = err?.status === HttpStatusCode.TooManyRequests && err.error?.message;
+        this.showError(paused || 'An error occurred, please try again later');
       },
     });
   }

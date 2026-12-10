@@ -5,7 +5,9 @@ import { map } from 'rxjs/operators';
 /* Centralized imports from core — models and environment live alongside this service */
 import { environment } from '../../../environments/environment';
 import { Page } from '../models/page.model';
-import { Reservation } from '../models/reservation.model';
+/* Every record, not the API's first 20: the table pages, sorts and searches them itself */
+import { LIST_ALL_PARAMS } from '../constants/list-limit.constant';
+import { DeskAction, Reservation } from '../models/reservation.model';
 import { CrudStateService } from './crud-state.service';
 
 @Injectable({ providedIn: 'root' })
@@ -29,7 +31,7 @@ export class ReservationService implements CrudStateService<Reservation> {
   refresh(): void {
     this._isLoading.set(true);
     this._error.set(null);
-    this.http.get<Page<Reservation>>(this.apiUrl).pipe(
+    this.http.get<Page<Reservation>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(
       map(page => page.content),
       catchError(err => {
         this._error.set('Failed to load reservations');
@@ -44,7 +46,7 @@ export class ReservationService implements CrudStateService<Reservation> {
 
   /* Kept for backward compat (tests) */
   getAll(): Observable<Reservation[]> {
-    return this.http.get<Page<Reservation>>(this.apiUrl).pipe(map(page => page.content));
+    return this.http.get<Page<Reservation>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(map(page => page.content));
   }
 
   getById(id: number): Observable<Reservation> {
@@ -71,6 +73,17 @@ export class ReservationService implements CrudStateService<Reservation> {
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
       tap(() => this._items.update(items => items.filter(item => item.reservationId !== id))),
+    );
+  }
+
+  /* Confirm, check in, check out or cancel through the front-desk rules, which also move the room
+     (occupied, needs cleaning) and issue the invoice at check-out. The screen had no way to do this
+     and the status had to be typed by hand */
+  runDeskAction(id: number, action: DeskAction): Observable<Reservation> {
+    return this.http.post<Reservation>(`${environment.apiUrl}/front-desk/${action}/${id}`, null).pipe(
+      tap(updated => this._items.update(items =>
+        items.map(item => item.reservationId === id ? updated : item),
+      )),
     );
   }
 }

@@ -6,7 +6,15 @@
     <button mat-fab color="accent" (click)="addItem()" matTooltip="Add New Invoice" aria-label="Add new invoice" class="ml-4" [disabled]="isCreating">
       <mat-icon>add</mat-icon>
     </button>
+    <!-- Refresh sits next to "+": as a floating button in the corner it covered other controls on a phone -->
+    <button mat-icon-button (click)="loadData()" matTooltip="Refresh data" aria-label="Refresh invoices" class="ml-2">
+      <mat-icon>refresh</mat-icon>
+    </button>
   </h1>
+
+  <!-- Search filters the loaded records in the browser; a click on a column header sorts by it -->
+  <input #search type="search" [value]="filterText" (input)="applyFilter(search.value)"
+         placeholder="Search invoices" aria-label="Search invoices" class="search-field">
 
   <!-- Data table for invoices -->
   <mat-card class="shadow-lg overflow-hidden" [hidden]="service.isLoading()">
@@ -14,18 +22,39 @@
       <table mat-table [dataSource]="dataSource" matSort class="w-full">
 
         <ng-container matColumnDef="invoiceId">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">ID</th>
-          <td mat-cell *matCellDef="let item; let i = index">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">ID</th>
+          <td mat-cell *matCellDef="let item">
             <span class="static-field">{{ item.invoiceId }}</span>
           </td>
         </ng-container>
 
+        <!-- What the invoice is for, chosen from the reservation list -->
+        <ng-container matColumnDef="reservation">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Reservation</th>
+          <td mat-cell *matCellDef="let item">
+            @if (editingRow === item) {
+              <select [formControl]="getControl('reservation')" class="editable-field" aria-label="Reservation">
+                <option [ngValue]="null">No reservation</option>
+                @for (reservation of reservations(); track reservation.reservationId) {
+                  <option [ngValue]="reservation.reservationId">
+                    #{{ reservation.reservationId }} · room {{ reservation.room?.roomNumber ?? '—' }} · {{ reservation.guest?.lastName ?? 'no guest' }} · {{ reservation.checkInDate }}
+                  </option>
+                }
+              </select>
+            } @else if (item.reservation) {
+              <span class="static-field">#{{ item.reservation.reservationId }} · room {{ item.reservation.room?.roomNumber ?? '—' }} · {{ item.reservation.guest?.lastName ?? 'no guest' }}</span>
+            } @else {
+              <span class="static-field">—</span>
+            }
+          </td>
+        </ng-container>
+
         <ng-container matColumnDef="amount">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Amount</th>
-          <td mat-cell *matCellDef="let item; let i = index">
-            @if (editingIndex === i) {
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Amount</th>
+          <td mat-cell *matCellDef="let item">
+            @if (editingRow === item) {
               <!-- Bind to reactive FormControl from BaseCrudComponent instead of ngModel -->
-              <input [formControl]="getControl('amount')" type="number" step="0.01" class="editable-field">
+              <input [formControl]="getControl('amount')" aria-label="Amount" type="number" step="0.01" class="editable-field">
             } @else {
               <span class="static-field">{{ item.amount }}</span>
             }
@@ -33,11 +62,11 @@
         </ng-container>
 
         <ng-container matColumnDef="date">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Date</th>
-          <td mat-cell *matCellDef="let item; let i = index">
-            @if (editingIndex === i) {
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Date</th>
+          <td mat-cell *matCellDef="let item">
+            @if (editingRow === item) {
               <!-- Bind to reactive FormControl from BaseCrudComponent instead of ngModel -->
-              <input [formControl]="getControl('date')" type="date" class="editable-field">
+              <input [formControl]="getControl('date')" aria-label="Date" type="date" class="editable-field">
             } @else {
               <span class="static-field">{{ item.date }}</span>
             }
@@ -45,45 +74,39 @@
         </ng-container>
 
         <ng-container matColumnDef="paymentStatus">
-          <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold">Payment Status</th>
-          <td mat-cell *matCellDef="let item; let i = index">
-            @if (editingIndex === i) {
-              <!-- Bind to reactive FormControl from BaseCrudComponent instead of ngModel -->
-              <input [formControl]="getControl('paymentStatus')" class="editable-field">
-            } @else {
-              <span class="static-field">{{ item.paymentStatus }}</span>
-            }
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="bg-blue-50 font-bold">Payment Status</th>
+          <!-- Shown, never typed: the server marks the invoice PAID once its payments cover it -->
+          <td mat-cell *matCellDef="let item">
+            <span class="static-field" [matTooltip]="editingRow === item ? 'Set by the payments' : ''">{{ item.paymentStatus }}</span>
           </td>
         </ng-container>
 
         <!-- Action buttons column -->
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef class="bg-blue-50 font-bold w-40">Actions</th>
-          <td mat-cell *matCellDef="let item; let i = index">
+          <td mat-cell *matCellDef="let item">
             <div class="flex space-x-2 justify-center">
-              @if (editingIndex !== i) {
-                <button mat-icon-button color="primary" (click)="editItem(i)" matTooltip="Edit" aria-label="Edit invoice" class="action-button">
+              @if (editingRow !== item) {
+                <button mat-icon-button color="primary" (click)="editItem(item)" matTooltip="Edit" aria-label="Edit invoice" class="action-button">
                   <mat-icon>edit</mat-icon>
                 </button>
               }
-              @if (editingIndex === i) {
-                <button mat-icon-button color="primary" (click)="saveItem(i)" matTooltip="Save" aria-label="Save invoice" class="action-button">
+              @if (editingRow === item) {
+                <button mat-icon-button color="primary" (click)="saveItem()" matTooltip="Save" aria-label="Save invoice" class="action-button">
                   <mat-icon>save</mat-icon>
                 </button>
                 <button mat-icon-button (click)="cancelEdit()" matTooltip="Cancel" aria-label="Cancel editing" class="action-button text-gray-600 hover:text-red-600">
                   <mat-icon>cancel</mat-icon>
                 </button>
               }
-              <button mat-icon-button color="warn" (click)="deleteItem(i)" matTooltip="Delete" aria-label="Delete invoice" class="action-button">
-                <mat-icon>delete</mat-icon>
-              </button>
+              <!-- No delete button: invoices are financial records and the API offers no way to delete one -->
             </div>
           </td>
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns" class="h-12"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;"
-            [class.bg-blue-50]="editingIndex !== null && editingIndex === dataSource.data.indexOf(row)"
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;" (keydown.enter)="saveOnEnter($event, row)"
+            [class.bg-blue-50]="row === editingRow"
             class="hover:bg-gray-50 transition-colors"></tr>
       </table>
     </div>
@@ -98,10 +121,4 @@
   </div>
   }
 
-  <div class="fixed bottom-4 right-4">
-    <!-- Refresh button — reloads invoices from the API -->
-    <button mat-fab color="primary" (click)="loadData()" matTooltip="Refresh data" aria-label="Refresh invoices">
-      <mat-icon>refresh</mat-icon>
-    </button>
-  </div>
 </div>

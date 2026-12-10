@@ -13,11 +13,16 @@ export const authGuard: CanActivateFn = async (route) => {
 
   const allowedRoles: string[] = route.data['roles'] || [];
 
+  /* Somebody who is not signed in is sent to sign in; "Access Denied" told them nothing useful */
+  if (!authService.isAuthenticated()) {
+    return router.createUrlTree(['/login']);
+  }
+
   if (authService.hasAccess(allowedRoles)) {
     return true;
   }
 
-  /* Show access-denied dialog, then redirect to home after it closes */
+  /* Signed in without the right role: show access-denied dialog, then redirect to home after it closes */
   const dialogRef = dialog.open(CustomDialogComponent, {
     data: {
       title: 'Access Denied',

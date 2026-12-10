@@ -5,4 +5,6 @@ export interface Staff {
   lastName: string;
   username: string;
   email: string;
+  /* Sent only when a staff account is created; the server never returns it */
+  password?: string;
 }

@@ -5,6 +5,8 @@ import { map } from 'rxjs/operators';
 /* Centralized imports from core — models and environment live alongside this service */
 import { environment } from '../../../environments/environment';
 import { Page } from '../models/page.model';
+/* Every record, not the API's first 20: the table pages, sorts and searches them itself */
+import { LIST_ALL_PARAMS } from '../constants/list-limit.constant';
 import { Housekeeping } from '../models/housekeeping.model';
 import { CrudStateService } from './crud-state.service';
 
@@ -29,7 +31,7 @@ export class HousekeepingService implements CrudStateService<Housekeeping> {
   refresh(): void {
     this._isLoading.set(true);
     this._error.set(null);
-    this.http.get<Page<Housekeeping>>(this.apiUrl).pipe(
+    this.http.get<Page<Housekeeping>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(
       map(page => page.content),
       catchError(err => {
         this._error.set('Failed to load housekeeping tasks');
@@ -44,7 +46,7 @@ export class HousekeepingService implements CrudStateService<Housekeeping> {
 
   /* Kept for backward compat (tests) */
   getAll(): Observable<Housekeeping[]> {
-    return this.http.get<Page<Housekeeping>>(this.apiUrl).pipe(map(page => page.content));
+    return this.http.get<Page<Housekeeping>>(this.apiUrl, { params: LIST_ALL_PARAMS }).pipe(map(page => page.content));
   }
 
   getById(id: number): Observable<Housekeeping> {
@@ -62,8 +64,7 @@ export class HousekeepingService implements CrudStateService<Housekeeping> {
   update(id: number, task: Housekeeping): Observable<Housekeeping> {
     return this.http.put<Housekeeping>(`${this.apiUrl}/${id}`, task).pipe(
       tap(updated => this._items.update(items =>
-        /* Note: typo "houskeepingId" matches the backend model */
-        items.map(item => item.houskeepingId === id ? updated : item),
+        items.map(item => item.housekeepingId === id ? updated : item),
       )),
     );
   }
@@ -71,7 +72,7 @@ export class HousekeepingService implements CrudStateService<Housekeeping> {
   /* Pessimistic delete — server confirms then cache updates */
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
-      tap(() => this._items.update(items => items.filter(item => item.houskeepingId !== id))),
+      tap(() => this._items.update(items => items.filter(item => item.housekeepingId !== id))),
     );
   }
 }

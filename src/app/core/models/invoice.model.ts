@@ -4,5 +4,10 @@ export interface Invoice {
   amount: number;
   date: string;
   paymentStatus: string;
-  reservation?: { reservationId: number };
+  /* The API sends the whole reservation; the screen shows its room and guest. null when not linked */
+  reservation?: {
+    reservationId: number;
+    room?: { roomNumber?: string } | null;
+    guest?: { lastName?: string } | null;
+  } | null;
 }
